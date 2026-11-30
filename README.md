@@ -2,7 +2,7 @@
 
 ## Overview
 
-The **OpenMRS CCE Emitter Adaptor** is a **Spring Boot 3.4 / Java 21** microservice that polls OpenMRS APIs for resource changes (CREATE/UPDATE events) and forwards them to **OpenHIM**, where a downstream mediator wraps and routes events to CCE.
+The **OpenMRS CCE Emitter Adaptor** is a **Spring Boot 4.0 / Java 21** microservice that polls OpenMRS APIs for resource changes (CREATE/UPDATE events) and forwards them to **OpenHIM**, where a downstream mediator wraps and routes events to CCE.
 
 It uses **polling** because OpenMRS does not support FHIR Subscriptions:
 - **FHIR R4 API** (`_lastUpdated` queries) for all resource types including Orders (via `ServiceRequest`/`MedicationRequest`) and Visits (via tagged `Encounter`)
@@ -14,11 +14,12 @@ It uses **polling** because OpenMRS does not support FHIR Subscriptions:
 | Technology | Version | Purpose |
 |-----------|---------|---------|
 | Java | 21 LTS | Runtime |
-| Spring Boot | 3.4.x | Application framework |
-| Gradle | 8.x (Groovy DSL) | Build tool |
-| HAPI FHIR | 7.4.0 | FHIR R4 parsing & client |
+| Spring Boot | 4.0.x | Application framework |
+| Gradle | 9.x (Groovy DSL) | Build tool |
+| HAPI FHIR | 9.0.0 | FHIR R4 parsing & client |
+| Jackson | 3.x | JSON (keeps Jackson 2 defaults, so the JSON is unchanged) |
 | Micrometer + Prometheus | — | Metrics & monitoring |
-| WireMock | 3.9.x | Integration test stubs |
+| WireMock | 3.13.x | Integration test stubs |
 
 ## Quick Start
 
