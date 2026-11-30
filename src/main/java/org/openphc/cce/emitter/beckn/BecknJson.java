@@ -1,11 +1,11 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.cfg.JsonNodeFeature;
 
 /**
  * The JSON mapper of the Beckn path. Decimals are read as exact {@code BigDecimal}s so that the
@@ -13,9 +13,11 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
  */
 public final class BecknJson {
 
-    public static final ObjectMapper MAPPER = JsonMapper.builder()
+    // Jackson 2 defaults, as before the move to Jackson 3: the Beckn messages stay the same.
+    public static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults()
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-            .nodeFactory(JsonNodeFactory.withExactBigDecimals(true))
+            // Jackson 3 replaces JsonNodeFactory.withExactBigDecimals(true) with this feature.
+            .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
             .build();
 
     private BecknJson() {
@@ -24,7 +26,7 @@ public final class BecknJson {
     public static JsonNode parse(String json) {
         try {
             return MAPPER.readTree(json);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Not valid JSON: " + e.getOriginalMessage(), e);
         }
     }
@@ -32,7 +34,7 @@ public final class BecknJson {
     public static String write(JsonNode node) {
         try {
             return MAPPER.writeValueAsString(node);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Cannot write JSON: " + e.getOriginalMessage(), e);
         }
     }
@@ -42,7 +44,7 @@ public final class BecknJson {
         if (node == null) return null;
         JsonNode v = node.get(field);
         if (v == null || !v.isValueNode() || v.isNull()) return null;
-        String s = v.asText();
+        String s = v.asString();
         return s.isBlank() ? null : s;
     }
 }

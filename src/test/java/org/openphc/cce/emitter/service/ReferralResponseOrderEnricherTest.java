@@ -1,6 +1,7 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.hl7.fhir.r4.model.CodeableConcept;
 import org.hl7.fhir.r4.model.Extension;
@@ -45,7 +46,7 @@ class ReferralResponseOrderEnricherTest {
         server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
         AuthService auth = mock(AuthService.class);
         when(auth.resolveOpenmrsAuthHeader(any())).thenReturn(null);
-        enricher = new ReferralResponseOrderEnricher(properties, restTemplate, auth, new ObjectMapper(),
+        enricher = new ReferralResponseOrderEnricher(properties, restTemplate, auth, JsonMapper.builderWithJackson2Defaults().build(),
                 new SimpleMeterRegistry());
     }
 

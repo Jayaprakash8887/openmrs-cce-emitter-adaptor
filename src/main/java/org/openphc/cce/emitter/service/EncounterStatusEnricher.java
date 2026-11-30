@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.hl7.fhir.r4.model.Encounter;
@@ -36,7 +36,7 @@ public class EncounterStatusEnricher {
         try {
             JsonNode visit = openmrsRestReader.get("/visit/" + visitUuid + "?v=custom:(uuid,stopDatetime)");
             if (visit == null || !visit.hasNonNull("uuid")) return;
-            boolean ended = visit.hasNonNull("stopDatetime") && !visit.get("stopDatetime").asText().isBlank();
+            boolean ended = visit.hasNonNull("stopDatetime") && !visit.get("stopDatetime").asString().isBlank();
             encounter.setStatus(ended ? Encounter.EncounterStatus.FINISHED : Encounter.EncounterStatus.INPROGRESS);
         } catch (Exception e) {
             log.debug("Could not read visit {} for Encounter/{} status: {}", visitUuid, encounter.getIdPart(), e.getMessage());

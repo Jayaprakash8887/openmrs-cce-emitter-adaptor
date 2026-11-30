@@ -1,7 +1,7 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.openphc.cce.emitter.config.EmitterProperties;
 import org.springframework.core.io.DefaultResourceLoader;
@@ -44,8 +44,8 @@ class BecknMessageBuilderTest {
     /** Copies the per-attempt fields (messageId, timestamp) from the sample, after checking their form. */
     private static ObjectNode normalise(ObjectNode built, JsonNode sample) {
         ObjectNode context = (ObjectNode) built.get("context");
-        UUID.fromString(context.get("messageId").asText());
-        Instant.parse(context.get("timestamp").asText());
+        UUID.fromString(context.get("messageId").asString());
+        Instant.parse(context.get("timestamp").asString());
         context.set("messageId", sample.path("context").get("messageId"));
         context.set("timestamp", sample.path("context").get("timestamp"));
         return built;
@@ -53,14 +53,14 @@ class BecknMessageBuilderTest {
 
     private static Set<String> fieldNames(JsonNode node) {
         Set<String> names = new TreeSet<>();
-        node.fieldNames().forEachRemaining(names::add);
+        node.propertyNames().forEach(names::add);
         return names;
     }
 
     /** The keys in the order they are written. */
     private static List<String> orderedFieldNames(JsonNode node) {
         List<String> names = new ArrayList<>();
-        node.fieldNames().forEachRemaining(names::add);
+        node.propertyNames().forEach(names::add);
         return names;
     }
 
@@ -68,7 +68,7 @@ class BecknMessageBuilderTest {
     void eventReportMatchesSample() throws Exception {
         JsonNode sample = sample();
         JsonNode resource = sample.at("/message/events/0/resource");
-        String eventId = sample.at("/message/events/0/id").asText();
+        String eventId = sample.at("/message/events/0/id").asString();
 
         OutgoingMessage msg = builder(BecknTestSettings.properties()).eventReport(resource, eventId, "1198503150001234");
 
@@ -96,21 +96,21 @@ class BecknMessageBuilderTest {
         // exactly these keys, in this order, none of them null
         assertEquals(List.of("@type", "id", "revision", "eventType", "granularity", "from", "occurredAt",
                 "patientId", "fhirVersion", "sourceEventId", "resource"), orderedFieldNames(event));
-        event.fields().forEachRemaining(field -> assertFalse(field.getValue().isNull(), field.getKey()));
-        assertEquals("sygnal:CoordinationEvent", event.get("@type").asText());
-        assertEquals("ev", event.get("id").asText());
+        event.properties().forEach(field -> assertFalse(field.getValue().isNull(), field.getKey()));
+        assertEquals("sygnal:CoordinationEvent", event.get("@type").asString());
+        assertEquals("ev", event.get("id").asString());
         assertTrue(event.get("revision").isInt());
         assertEquals(1, event.get("revision").asInt());
-        assertEquals("DELIVERY_RECORDED", event.get("eventType").asText());
-        assertEquals("INDIVIDUAL", event.get("granularity").asText());
+        assertEquals("DELIVERY_RECORDED", event.get("eventType").asString());
+        assertEquals("INDIVIDUAL", event.get("granularity").asString());
         assertEquals(List.of("id", "role"), orderedFieldNames(event.get("from")));
-        assertEquals(body.at("/context/senderId").asText(), event.at("/from/id").asText());
-        assertEquals("bap.openmrs.nextsteps.mdtlabs.org", event.at("/from/id").asText());
-        assertEquals("PROVIDER", event.at("/from/role").asText());
-        Instant.parse(event.get("occurredAt").asText());
-        assertEquals("p", event.get("patientId").asText());
-        assertEquals("4.0.1", event.get("fhirVersion").asText());
-        assertEquals("Encounter/e", event.get("sourceEventId").asText());
+        assertEquals(body.at("/context/senderId").asString(), event.at("/from/id").asString());
+        assertEquals("bap.openmrs.nextsteps.mdtlabs.org", event.at("/from/id").asString());
+        assertEquals("PROVIDER", event.at("/from/role").asString());
+        Instant.parse(event.get("occurredAt").asString());
+        assertEquals("p", event.get("patientId").asString());
+        assertEquals("4.0.1", event.get("fhirVersion").asString());
+        assertEquals("Encounter/e", event.get("sourceEventId").asString());
         assertEquals(BecknJson.parse(ENCOUNTER), event.get("resource"));
         String text = BecknJson.write(body);
         for (String gone : new String[]{"bapId", "bppId", "bapUri", "bppUri", "contract", "commitments", "performance",
@@ -143,9 +143,9 @@ class BecknMessageBuilderTest {
         ObjectNode body = msg.forAttempt();
 
         assertEquals("http://onix:9000/sygnal/caller/sygnal/event/report", msg.url());
-        assertEquals("openphc-demo", body.at("/context/networkId").asText());
-        assertEquals("openmrs.example.org", body.at("/context/senderId").asText());
-        assertEquals("openmrs.example.org", body.at("/message/events/0/from/id").asText());
+        assertEquals("openphc-demo", body.at("/context/networkId").asString());
+        assertEquals("openmrs.example.org", body.at("/context/senderId").asString());
+        assertEquals("openmrs.example.org", body.at("/message/events/0/from/id").asString());
         assertFalse(BecknJson.write(body).contains("schemas.example.org"), "the event has no @context");
     }
 
@@ -158,11 +158,11 @@ class BecknMessageBuilderTest {
         OutgoingMessage first = builder.eventReport(BecknJson.parse(ENCOUNTER), "ev", "p");
         OutgoingMessage second = builder.eventReport(BecknJson.parse(ENCOUNTER), "ev", "p");
 
-        String tx = first.forAttempt().at("/context/transactionId").asText();
+        String tx = first.forAttempt().at("/context/transactionId").asString();
         UUID.fromString(tx);
-        assertEquals(tx, first.forAttempt().at("/context/transactionId").asText());
+        assertEquals(tx, first.forAttempt().at("/context/transactionId").asString());
         assertEquals(tx, first.transactionId());
-        assertNotEquals(tx, second.forAttempt().at("/context/transactionId").asText());
+        assertNotEquals(tx, second.forAttempt().at("/context/transactionId").asString());
     }
 
     @Test
@@ -172,8 +172,8 @@ class BecknMessageBuilderTest {
         ObjectNode first = msg.forAttempt();
         ObjectNode second = msg.forAttempt();
         assertNotEquals(first.at("/context/messageId"), second.at("/context/messageId"));
-        assertEquals("ev", first.at("/message/events/0/id").asText());
-        assertEquals("ev", second.at("/message/events/0/id").asText());
+        assertEquals("ev", first.at("/message/events/0/id").asString());
+        assertEquals("ev", second.at("/message/events/0/id").asString());
         assertEquals(first.at("/message/events/0/occurredAt"), second.at("/message/events/0/occurredAt"));
     }
 
@@ -201,7 +201,7 @@ class BecknMessageBuilderTest {
     void onStatusMatchesSample92() throws Exception {
         JsonNode sample = sample("sample-on-status.json");
         JsonNode resource = sample.at("/message/contract/performance/0/performanceAttributes/resource");
-        String eventId = sample.at("/message/contract/performance/0/id").asText();
+        String eventId = sample.at("/message/contract/performance/0/id").asString();
 
         OutgoingMessage msg = builder(BecknTestSettings.properties())
                 .peerOnStatus(resource, eventId, "1198503150001234", "COMPLETED");
@@ -224,28 +224,28 @@ class BecknMessageBuilderTest {
 
         assertEquals(Leg.REFERRALS_OUT, msg.leg());
         assertEquals("http://onix-bap:8081/bap/caller/update", msg.url());
-        assertEquals("update", body.at("/context/action").asText());
-        assertEquals("bap.openmrs.example.org", body.at("/context/bapId").asText());
-        assertEquals("bpp.spice.example.org", body.at("/context/bppId").asText());
-        assertEquals("https://spice.example.org/bpp/receiver", body.at("/context/bppUri").asText());
-        assertEquals("b52a7c3d-0e4f-4b8c-9d2e-3f4a5b6c7d8e", body.at("/context/transactionId").asText());
-        assertEquals("7c3d9e1f-5a2b-4d6c-8e7f-0a1b2c3d4e5f", body.at("/message/contract/id").asText());
-        assertEquals("referral", body.at("/message/contract/commitments/0/id").asText());
+        assertEquals("update", body.at("/context/action").asString());
+        assertEquals("bap.openmrs.example.org", body.at("/context/bapId").asString());
+        assertEquals("bpp.spice.example.org", body.at("/context/bppId").asString());
+        assertEquals("https://spice.example.org/bpp/receiver", body.at("/context/bppUri").asString());
+        assertEquals("b52a7c3d-0e4f-4b8c-9d2e-3f4a5b6c7d8e", body.at("/context/transactionId").asString());
+        assertEquals("7c3d9e1f-5a2b-4d6c-8e7f-0a1b2c3d4e5f", body.at("/message/contract/id").asString());
+        assertEquals("referral", body.at("/message/contract/commitments/0/id").asString());
         assertEquals(1, body.at("/message/contract/performance").size());
-        assertEquals("ev-1", body.at("/message/contract/performance/0/id").asText());
+        assertEquals("ev-1", body.at("/message/contract/performance/0/id").asString());
         JsonNode box = body.at("/message/contract/performance/0/performanceAttributes");
         assertEquals("https://raw.githubusercontent.com/openphc/cce-beckn-service/main/schema/CoordinationEvent/v3.0/context.jsonld",
-                box.get("@context").asText());
-        assertEquals("sygnal:CoordinationEvent", box.get("@type").asText());
-        assertEquals("ev-1", box.get("id").asText());
+                box.get("@context").asString());
+        assertEquals("sygnal:CoordinationEvent", box.get("@type").asString());
+        assertEquals("ev-1", box.get("id").asString());
         assertEquals(1, box.get("revision").asInt());
-        assertEquals("DELIVERY_RECORDED", box.get("eventType").asText());
-        assertEquals("bap.openmrs.example.org", box.at("/from/id").asText(), "from.id is the sender, context.bapId");
-        assertEquals("PROVIDER", box.at("/from/role").asText());
-        Instant.parse(box.get("occurredAt").asText());
-        assertEquals("119", box.get("patientId").asText());
-        assertEquals("4.0.1", box.get("fhirVersion").asText());
-        assertEquals("ServiceRequest/sr9", box.get("sourceEventId").asText());
+        assertEquals("DELIVERY_RECORDED", box.get("eventType").asString());
+        assertEquals("bap.openmrs.example.org", box.at("/from/id").asString(), "from.id is the sender, context.bapId");
+        assertEquals("PROVIDER", box.at("/from/role").asString());
+        Instant.parse(box.get("occurredAt").asString());
+        assertEquals("119", box.get("patientId").asString());
+        assertEquals("4.0.1", box.get("fhirVersion").asString());
+        assertEquals("ServiceRequest/sr9", box.get("sourceEventId").asString());
         assertEquals(resource, box.get("resource"));
         assertFalse(BecknJson.write(body).contains("CceClinicalEvent"), "no cce: type in the box");
     }
@@ -275,7 +275,7 @@ class BecknMessageBuilderTest {
 
         properties.getBeckn().getSelf().setNetworkId("openphc-demo");
         assertEquals("openphc-demo",
-                builder(properties).peerReferralUpdate(resource, "ev", "p").forAttempt().at("/context/networkId").asText());
+                builder(properties).peerReferralUpdate(resource, "ev", "p").forAttempt().at("/context/networkId").asString());
     }
 
     @Test

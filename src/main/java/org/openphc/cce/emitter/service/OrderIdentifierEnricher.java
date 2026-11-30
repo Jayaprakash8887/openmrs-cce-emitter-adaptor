@@ -1,7 +1,7 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import lombok.RequiredArgsConstructor;
@@ -246,7 +246,7 @@ public class OrderIdentifierEnricher {
             String facilityCode = null;
             for (JsonNode attribute : location.path("attributes")) {
                 if (cfg.getFacilityCodeAttributeTypeUuid() != null
-                        && cfg.getFacilityCodeAttributeTypeUuid().equals(attribute.path("attributeType").path("uuid").asText())
+                        && cfg.getFacilityCodeAttributeTypeUuid().equals(attribute.path("attributeType").path("uuid").asString())
                         && !attribute.path("voided").asBoolean(false)) {
                     facilityCode = textOrNull(attribute, "value");
                 }
@@ -410,7 +410,7 @@ public class OrderIdentifierEnricher {
         String destinationLocationUuid = null;
         String destinationConceptUuid = properties.getReferral().getDirection().getDestinationConceptUuid();
         for (JsonNode obs : node.path("encounter").path("obs")) {
-            if (destinationConceptUuid != null && destinationConceptUuid.equals(obs.path("concept").path("uuid").asText())) {
+            if (destinationConceptUuid != null && destinationConceptUuid.equals(obs.path("concept").path("uuid").asString())) {
                 // the REST API returns a location-uuid text value as the Location itself ({uuid, display, …})
                 JsonNode value = obs.path("value");
                 destinationLocationUuid = value.isObject() ? textOrNull(value, "uuid") : textOrNull(obs, "value");
@@ -423,8 +423,10 @@ public class OrderIdentifierEnricher {
 
     private static String textOrNull(JsonNode node, String field) {
         JsonNode v = node.get(field);
-        if (v == null || v.isNull()) return null;
-        String s = v.asText();
+        // An object or array counts as blank, as Jackson 2's asText() made it ("");
+        // Jackson 3's asString() would throw for it.
+        if (v == null || v.isNull() || v.isContainer()) return null;
+        String s = v.asString();
         return s == null || s.isBlank() ? null : s;
     }
 

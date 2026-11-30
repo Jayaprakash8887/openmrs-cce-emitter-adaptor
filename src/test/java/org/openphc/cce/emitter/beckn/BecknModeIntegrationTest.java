@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.openphc.cce.emitter.service.FhirPollerService;
 import org.openphc.cce.emitter.service.ForwardResult;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.actuate.health.HealthIndicator;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -167,16 +167,16 @@ class BecknModeIntegrationTest {
         JsonNode body = sent.get(0);
 
         JsonNode ctx = body.get("context");
-        assertEquals("2.0.0", ctx.get("version").asText());
-        assertEquals("sygnal/event/report", ctx.get("action").asText());
-        assertEquals("sygnal.nextsteps.mdtlabs.org/sygnal_demo_network_registry", ctx.get("networkId").asText());
-        assertEquals("bap.openmrs.nextsteps.mdtlabs.org", ctx.get("senderId").asText());
-        assertEquals("bap.openhim.nextsteps.mdtlabs.org", ctx.get("receiverId").asText());
-        assertEquals("https://hie.example.org/sygnal/receiver", ctx.get("receiverUri").asText());
-        UUID.fromString(ctx.get("transactionId").asText());
-        UUID.fromString(ctx.get("messageId").asText());
+        assertEquals("2.0.0", ctx.get("version").asString());
+        assertEquals("sygnal/event/report", ctx.get("action").asString());
+        assertEquals("sygnal.nextsteps.mdtlabs.org/sygnal_demo_network_registry", ctx.get("networkId").asString());
+        assertEquals("bap.openmrs.nextsteps.mdtlabs.org", ctx.get("senderId").asString());
+        assertEquals("bap.openhim.nextsteps.mdtlabs.org", ctx.get("receiverId").asString());
+        assertEquals("https://hie.example.org/sygnal/receiver", ctx.get("receiverUri").asString());
+        UUID.fromString(ctx.get("transactionId").asString());
+        UUID.fromString(ctx.get("messageId").asString());
         assertEquals(9, ctx.size());
-        ctx.fieldNames().forEachRemaining(name -> assertFalse(name.startsWith("bap") || name.startsWith("bpp"), name));
+        ctx.propertyNames().forEach(name -> assertFalse(name.startsWith("bap") || name.startsWith("bpp"), name));
 
         JsonNode message = body.get("message");
         assertEquals(1, message.size());
@@ -185,21 +185,21 @@ class BecknModeIntegrationTest {
         // the extended sygnal:CoordinationEvent (profile v3.0): exactly these keys, in this order;
         // no cce: type, no attribute bag, no @context
         List<String> eventFields = new ArrayList<>();
-        event.fieldNames().forEachRemaining(eventFields::add);
+        event.propertyNames().forEach(eventFields::add);
         assertEquals(List.of("@type", "id", "revision", "eventType", "granularity", "from", "occurredAt",
                 "patientId", "fhirVersion", "sourceEventId", "resource"), eventFields);
-        assertEquals("sygnal:CoordinationEvent", event.get("@type").asText());
-        assertEquals(eventIdFactory.eventId(BecknJson.parse(ENCOUNTER)), event.get("id").asText());
+        assertEquals("sygnal:CoordinationEvent", event.get("@type").asString());
+        assertEquals(eventIdFactory.eventId(BecknJson.parse(ENCOUNTER)), event.get("id").asString());
         assertEquals(1, event.get("revision").asInt());
-        assertEquals("DELIVERY_RECORDED", event.get("eventType").asText());
-        assertEquals("INDIVIDUAL", event.get("granularity").asText());
+        assertEquals("DELIVERY_RECORDED", event.get("eventType").asString());
+        assertEquals("INDIVIDUAL", event.get("granularity").asString());
         assertEquals(2, event.get("from").size());
-        assertEquals(ctx.get("senderId").asText(), event.at("/from/id").asText());
-        assertEquals("PROVIDER", event.at("/from/role").asText());
-        assertEquals("2026-11-13T08:00:12Z", event.get("occurredAt").asText());
-        assertEquals("1198503150001234", event.get("patientId").asText());
-        assertEquals("4.0.1", event.get("fhirVersion").asText());
-        assertEquals("Encounter/7d2c9b1e", event.get("sourceEventId").asText());
+        assertEquals(ctx.get("senderId").asString(), event.at("/from/id").asString());
+        assertEquals("PROVIDER", event.at("/from/role").asString());
+        assertEquals("2026-11-13T08:00:12Z", event.get("occurredAt").asString());
+        assertEquals("1198503150001234", event.get("patientId").asString());
+        assertEquals("4.0.1", event.get("fhirVersion").asString());
+        assertEquals("Encounter/7d2c9b1e", event.get("sourceEventId").asString());
         assertEquals(BecknJson.parse(ENCOUNTER), event.get("resource"));
         assertFalse(body.toString().contains("cce:"), "no cce: type in the message");
         assertFalse(event.has("eventAttributes"), "no attribute bag");
@@ -236,9 +236,9 @@ class BecknModeIntegrationTest {
         assertTrue(result.isSuccess());
         List<JsonNode> sent = bodies();
         assertEquals(2, sent.size());
-        assertNotEquals(sent.get(0).at("/context/messageId").asText(), sent.get(1).at("/context/messageId").asText());
+        assertNotEquals(sent.get(0).at("/context/messageId").asString(), sent.get(1).at("/context/messageId").asString());
         assertEquals(sent.get(0).at("/context/transactionId"), sent.get(1).at("/context/transactionId"));
-        assertEquals(sent.get(0).at("/message/events/0/id").asText(), sent.get(1).at("/message/events/0/id").asText());
+        assertEquals(sent.get(0).at("/message/events/0/id").asString(), sent.get(1).at("/message/events/0/id").asString());
         assertEquals(retriesBefore + 1, count(OnixClient.METRIC_RETRIES, "leg", "cce-events", "action", "sygnal/event/report"));
     }
 
@@ -273,15 +273,15 @@ class BecknModeIntegrationTest {
         assertTrue(forwarder.forward(INBOUND_OUTCOME, "ServiceRequest").isSuccess());
 
         JsonNode hie = bodies().get(0);
-        assertEquals("sygnal/event/report", hie.at("/context/action").asText());
+        assertEquals("sygnal/event/report", hie.at("/context/action").asString());
         List<JsonNode> onStatus = bodies(BPP);
         assertEquals(1, onStatus.size());
         JsonNode peer = onStatus.get(0);
-        assertEquals("on_status", peer.at("/context/action").asText());
-        assertEquals("bap.spice.example.org", peer.at("/context/bapId").asText());
-        assertEquals("bpp.openmrs.example.org", peer.at("/context/bppId").asText());
-        assertEquals("e2c9a7b4-6f1d-4b3a-9c8e-7d6f5a4b3c2d", peer.at("/message/contract/id").asText());
-        assertEquals("COMPLETED", peer.at("/message/contract/performance/0/status/code").asText());
+        assertEquals("on_status", peer.at("/context/action").asString());
+        assertEquals("bap.spice.example.org", peer.at("/context/bapId").asString());
+        assertEquals("bpp.openmrs.example.org", peer.at("/context/bppId").asString());
+        assertEquals("e2c9a7b4-6f1d-4b3a-9c8e-7d6f5a4b3c2d", peer.at("/message/contract/id").asString());
+        assertEquals("COMPLETED", peer.at("/message/contract/performance/0/status/code").asString());
         assertEquals(hie.at("/message/events/0/id"), peer.at("/message/contract/performance/0/id"));
     }
 
@@ -296,10 +296,10 @@ class BecknModeIntegrationTest {
         assertEquals(1, bodies().size());
         List<JsonNode> update = bodies(BAP);
         assertEquals(1, update.size());
-        assertEquals("update", update.get(0).at("/context/action").asText());
-        assertEquals("bap.openmrs.example.org", update.get(0).at("/context/bapId").asText());
-        assertEquals("bpp.spice.example.org", update.get(0).at("/context/bppId").asText());
-        assertEquals("7c3d9e1f-5a2b-4d6c-8e7f-0a1b2c3d4e5f", update.get(0).at("/message/contract/id").asText());
+        assertEquals("update", update.get(0).at("/context/action").asString());
+        assertEquals("bap.openmrs.example.org", update.get(0).at("/context/bapId").asString());
+        assertEquals("bpp.spice.example.org", update.get(0).at("/context/bppId").asString());
+        assertEquals("7c3d9e1f-5a2b-4d6c-8e7f-0a1b2c3d4e5f", update.get(0).at("/message/contract/id").asString());
         assertEquals(BecknJson.parse(OUTBOUND_REFERRAL),
                 update.get(0).at("/message/contract/performance/0/performanceAttributes/resource"));
         assertEquals(0, bodies(BPP).size());
@@ -341,8 +341,8 @@ class BecknModeIntegrationTest {
 
         List<JsonNode> sent = bodies();
         assertEquals(1, sent.size());
-        assertEquals("Encounter/enc-1", sent.get(0).at("/message/events/0/sourceEventId").asText());
-        assertEquals("2026-11-13T08:00:12Z", sent.get(0).at("/message/events/0/occurredAt").asText());
+        assertEquals("Encounter/enc-1", sent.get(0).at("/message/events/0/sourceEventId").asString());
+        assertEquals("2026-11-13T08:00:12Z", sent.get(0).at("/message/events/0/occurredAt").asString());
         WM.verify(0, postRequestedFor(urlMatching("/fhir.*")));
     }
 

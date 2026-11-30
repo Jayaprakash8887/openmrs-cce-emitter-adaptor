@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 /**
  * What {@code onix} answered to one attempt (docs/beckn-integration.md § 10). The adapter passes

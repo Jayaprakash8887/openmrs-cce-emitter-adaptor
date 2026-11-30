@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import org.openphc.cce.emitter.config.EmitterProperties;

@@ -1,8 +1,10 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.annotation.PostConstruct;
 import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.model.PollCheckpoint;
@@ -27,7 +29,7 @@ public class CheckpointStore {
     private static final Logger log = LoggerFactory.getLogger(CheckpointStore.class);
 
     private final EmitterProperties properties;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
     private final Map<String, PollCheckpoint> checkpoints = new ConcurrentHashMap<>();
     private Path filePath;
 
@@ -57,17 +59,18 @@ public class CheckpointStore {
             JsonNode root = mapper.readTree(filePath.toFile());
             JsonNode cps = root.path("checkpoints");
             if (cps.isObject()) {
-                Iterator<Map.Entry<String, JsonNode>> fields = cps.fields();
+                Iterator<Map.Entry<String, JsonNode>> fields = cps.properties().iterator();
                 while (fields.hasNext()) {
                     Map.Entry<String, JsonNode> e = fields.next();
                     String resourceType = e.getKey();
-                    String lastUpdated = e.getValue().path("lastUpdated").asText(null);
-                    String lastPollTime = e.getValue().path("lastPollTime").asText(null);
+                    String lastUpdated = e.getValue().path("lastUpdated").asString(null);
+                    String lastPollTime = e.getValue().path("lastPollTime").asString(null);
                     checkpoints.put(resourceType, new PollCheckpoint(resourceType, lastUpdated, lastPollTime));
                 }
             }
             log.info("Loaded {} checkpoint(s) from {}", checkpoints.size(), filePath);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
+            // Jackson 3 reports I/O and parse errors as the unchecked JacksonException.
             log.error("Failed to read checkpoint file {} — treating as empty: {}", filePath, e.getMessage());
             checkpoints.clear();
         }
@@ -140,7 +143,7 @@ public class CheckpointStore {
             Path tmp = filePath.resolveSibling(filePath.getFileName() + ".tmp");
             mapper.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), root);
             Files.move(tmp, filePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             log.error("Failed to persist checkpoints to {}: {}", filePath, e.getMessage());
         }
     }

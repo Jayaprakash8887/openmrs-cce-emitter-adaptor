@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.hl7.fhir.r4.model.MedicationDispense;
@@ -35,7 +35,7 @@ public class MedicationDispenseContextEnricher {
         if (prescriptionUuid == null) return;
         try {
             JsonNode order = openmrsRestReader.get("/order/" + prescriptionUuid + "?v=custom:(encounter:(visit:(uuid)))");
-            String visitUuid = order == null ? null : order.path("encounter").path("visit").path("uuid").asText(null);
+            String visitUuid = order == null ? null : order.path("encounter").path("visit").path("uuid").asString(null);
             if (visitUuid != null && !visitUuid.isBlank()) {
                 dispense.setContext(new Reference("Encounter/" + visitUuid).setType("Encounter"));
             }

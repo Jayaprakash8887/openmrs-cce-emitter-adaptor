@@ -1,7 +1,7 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import lombok.RequiredArgsConstructor;
@@ -420,8 +420,10 @@ public class ReferralResponseOrderEnricher {
 
     private static String textOrNull(JsonNode node, String field) {
         JsonNode v = node.get(field);
-        if (v == null || v.isNull()) return null;
-        String s = v.asText();
+        // An object or array counts as blank, as Jackson 2's asText() made it ("");
+        // Jackson 3's asString() would throw for it.
+        if (v == null || v.isNull() || v.isContainer()) return null;
+        String s = v.asString();
         return s == null || s.isBlank() ? null : s;
     }
 

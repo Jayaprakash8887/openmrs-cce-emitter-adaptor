@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.config.EmitterProperties.ReferralDirectionConfig;
 import org.openphc.cce.emitter.config.EmitterProperties.ReferralResponseConfig;

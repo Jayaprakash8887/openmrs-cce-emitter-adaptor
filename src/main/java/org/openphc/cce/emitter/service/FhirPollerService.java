@@ -262,7 +262,7 @@ public class FhirPollerService {
 
     private String buildFhirUrl(OpenmrsConfig openmrs, String resourceType, String queryTime, int pageSize) {
         String base = stripTrailingSlash(openmrs.getBaseUrl()) + ensureLeadingSlash(openmrs.getFhirPath());
-        return UriComponentsBuilder.fromHttpUrl(base + "/" + resourceType)
+        return UriComponentsBuilder.fromUriString(base + "/" + resourceType)
                 .queryParam("_lastUpdated", "gt" + queryTime)
                 .queryParam("_count", pageSize)
                 .queryParam("_sort", "-_lastUpdated")

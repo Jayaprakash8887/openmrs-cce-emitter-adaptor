@@ -1,7 +1,8 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.config.EmitterProperties.BecknConfig;
 import org.openphc.cce.emitter.config.EmitterProperties.BecknContractConfig;
@@ -253,7 +254,8 @@ public class BecknMessageBuilder {
                         + ") must hold a JSON object with an \"id\"");
             }
             return node;
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
+            // JacksonException is unchecked in Jackson 3 and no longer an IOException.
             throw new IllegalStateException("Cannot read commitment file " + location + " (" + setting + "): "
                     + e.getMessage(), e);
         }

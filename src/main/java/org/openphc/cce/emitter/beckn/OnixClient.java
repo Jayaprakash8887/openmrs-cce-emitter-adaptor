@@ -1,6 +1,6 @@
 package org.openphc.cce.emitter.beckn;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ObjectNode;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.Timer;
@@ -69,7 +69,7 @@ public class OnixClient {
 
         for (int attempt = 1; ; attempt++) {
             ObjectNode body = msg.forAttempt();
-            String messageId = body.path("context").path("messageId").asText();
+            String messageId = body.path("context").path("messageId").asString();
             long start = System.nanoTime();
             OnixAnswer answer = post(msg.url(), body);
             long nanos = System.nanoTime() - start;
