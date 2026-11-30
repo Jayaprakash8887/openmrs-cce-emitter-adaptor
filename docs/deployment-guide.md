@@ -5,7 +5,7 @@
 | Requirement | Version |
 |-------------|---------|
 | Java | 21 LTS |
-| Gradle | 8.x (wrapper included) |
+| Gradle | 9.x (wrapper included) |
 | Docker | 24.x+ (for containerized deployment) |
 | OpenMRS | 2.5+ with `fhir2` and `webservices.rest` modules |
 | OpenHIM | 8.x+ |

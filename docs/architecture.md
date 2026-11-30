@@ -74,13 +74,14 @@ The **OpenMRS CCE Emitter Adaptor** polls OpenMRS APIs for resource changes and 
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot | 3.4.x |
-| Build tool | Gradle (Groovy DSL) | 8.x |
-| FHIR library | HAPI FHIR Client | 7.4.0 |
+| Framework | Spring Boot | 4.0.x |
+| Build tool | Gradle (Groovy DSL) | 9.x |
+| FHIR library | HAPI FHIR Client | 9.0.0 |
+| JSON | Jackson 3 | (Spring Boot managed; Jackson 2 defaults kept) |
 | HTTP client | Spring `RestTemplate` | (Spring Boot managed) |
 | Scheduling | Spring `@Scheduled` | (Spring Boot managed) |
 | Health & metrics | Spring Boot Actuator + Micrometer + Prometheus | |
-| Testing | JUnit 5, Mockito, WireMock | |
+| Testing | JUnit 6, Mockito, WireMock | |
 
 ### 4.1 Key Gradle Dependencies
 
@@ -91,7 +92,7 @@ implementation "ca.uhn.hapi.fhir:hapi-fhir-client:${hapiFhirVersion}"
 implementation "ca.uhn.hapi.fhir:hapi-fhir-structures-r4:${hapiFhirVersion}"
 
 // Spring Boot starters
-implementation 'org.springframework.boot:spring-boot-starter-web'
+implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 implementation 'org.springframework.boot:spring-boot-starter-validation'
 implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
