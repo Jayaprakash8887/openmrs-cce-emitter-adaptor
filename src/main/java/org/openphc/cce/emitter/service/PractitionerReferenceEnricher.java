@@ -1,12 +1,13 @@
 package org.openphc.cce.emitter.service;
 
+import tools.jackson.databind.json.JsonMapper;
 import ca.uhn.fhir.context.BaseRuntimeChildDefinition;
 import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.context.RuntimeChildResourceDefinition;
 import ca.uhn.fhir.context.RuntimeResourceDefinition;
 import ca.uhn.fhir.util.FhirTerser;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.hl7.fhir.instance.model.api.IBase;
 import org.hl7.fhir.instance.model.api.IBaseResource;
@@ -66,7 +67,7 @@ public class PractitionerReferenceEnricher {
     private final RestTemplate restTemplate;
     private final AuthService authService;
     private final FhirContext fhirContext;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
 
     /** Cache: Encounter UUID → lookup result (practitioner + visit UUID) */
     private final ConcurrentHashMap<String, CacheEntry> encounterPractitionerCache = new ConcurrentHashMap<>();
@@ -173,16 +174,16 @@ public class PractitionerReferenceEnricher {
         String base = stripTrailingSlash(properties.getOpenmrs().getBaseUrl()) + "/ws/rest/v1/order";
         try {
             JsonNode order = getRestJson(base + "/" + orderUuid + "?v=custom:(patient:(uuid))");
-            String patientUuid = order == null ? null : order.path("patient").path("uuid").asText(null);
+            String patientUuid = order == null ? null : order.path("patient").path("uuid").asString(null);
             if (patientUuid == null) return null;
 
             JsonNode orders = getRestJson(base + "?patient=" + patientUuid
                     + "&v=custom:(action,previousOrder:(uuid),encounter:(uuid))");
             if (orders == null) return null;
             for (JsonNode o : orders.path("results")) {
-                if ("DISCONTINUE".equals(o.path("action").asText())
-                        && orderUuid.equals(o.path("previousOrder").path("uuid").asText(null))) {
-                    String encounterUuid = o.path("encounter").path("uuid").asText(null);
+                if ("DISCONTINUE".equals(o.path("action").asString())
+                        && orderUuid.equals(o.path("previousOrder").path("uuid").asString(null))) {
+                    String encounterUuid = o.path("encounter").path("uuid").asString(null);
                     return encounterUuid == null ? null : resolvePractitionerFromEncounter(encounterUuid);
                 }
             }
@@ -277,17 +278,17 @@ public class PractitionerReferenceEnricher {
      */
     private String extractFirstEncounterByType(String json, String encounterTypeUuid) {
         try {
-            com.fasterxml.jackson.databind.JsonNode root =
-                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
-            com.fasterxml.jackson.databind.JsonNode encounters = root.get("encounters");
+            tools.jackson.databind.JsonNode root =
+                    tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build().readTree(json);
+            tools.jackson.databind.JsonNode encounters = root.get("encounters");
             if (encounters == null || !encounters.isArray() || encounters.isEmpty()) return null;
-            for (com.fasterxml.jackson.databind.JsonNode enc : encounters) {
-                com.fasterxml.jackson.databind.JsonNode encType = enc.get("encounterType");
+            for (tools.jackson.databind.JsonNode enc : encounters) {
+                tools.jackson.databind.JsonNode encType = enc.get("encounterType");
                 if (encType != null) {
-                    com.fasterxml.jackson.databind.JsonNode typeUuid = encType.get("uuid");
-                    if (typeUuid != null && encounterTypeUuid.equals(typeUuid.asText())) {
-                        com.fasterxml.jackson.databind.JsonNode uuid = enc.get("uuid");
-                        return uuid != null ? uuid.asText() : null;
+                    tools.jackson.databind.JsonNode typeUuid = encType.get("uuid");
+                    if (typeUuid != null && encounterTypeUuid.equals(typeUuid.asString())) {
+                        tools.jackson.databind.JsonNode uuid = enc.get("uuid");
+                        return uuid != null ? uuid.asString() : null;
                     }
                 }
             }

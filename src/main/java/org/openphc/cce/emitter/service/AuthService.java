@@ -1,7 +1,8 @@
 package org.openphc.cce.emitter.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.openphc.cce.emitter.config.EmitterProperties.OAuth2Config;
 import org.openphc.cce.emitter.config.EmitterProperties.OpenhimAuthConfig;
@@ -31,7 +32,7 @@ public class AuthService {
     private static final long DEFAULT_EXPIRES_IN_SECONDS = 3600L;
 
     private final RestTemplate restTemplate;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
     private final ConcurrentHashMap<String, CachedToken> tokenCache = new ConcurrentHashMap<>();
 
     public String resolveOpenmrsAuthHeader(OpenmrsAuthConfig auth) {
@@ -90,7 +91,7 @@ public class AuthService {
         try {
             String body = restTemplate.postForObject(c.getTokenUrl(), new HttpEntity<>(form, headers), String.class);
             JsonNode node = objectMapper.readTree(body == null ? "{}" : body);
-            String accessToken = node.path("access_token").asText(null);
+            String accessToken = node.path("access_token").asString(null);
             if (accessToken == null || accessToken.isBlank()) {
                 throw new IllegalStateException("OAuth2 token endpoint did not return access_token");
             }
