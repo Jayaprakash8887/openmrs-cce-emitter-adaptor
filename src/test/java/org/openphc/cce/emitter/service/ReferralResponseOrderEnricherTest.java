@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.openphc.cce.emitter.config.EmitterProperties;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.openphc.cce.emitter.config.RestClientConfig;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,11 +44,12 @@ class ReferralResponseOrderEnricherTest {
     void setUp() {
         EmitterProperties properties = new EmitterProperties();
         properties.getOpenmrs().setBaseUrl(BASE);
-        RestTemplate restTemplate = new RestTemplate();
-        server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
+        RestClient.Builder builder = RestClientConfig.newBuilder(new SimpleClientHttpRequestFactory());
+        server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+        RestClient restClient = builder.build();
         AuthService auth = mock(AuthService.class);
         when(auth.resolveOpenmrsAuthHeader(any())).thenReturn(null);
-        enricher = new ReferralResponseOrderEnricher(properties, restTemplate, auth, JsonMapper.builder().build(),
+        enricher = new ReferralResponseOrderEnricher(properties, restClient, auth, JsonMapper.builder().build(),
                 new SimpleMeterRegistry());
     }
 

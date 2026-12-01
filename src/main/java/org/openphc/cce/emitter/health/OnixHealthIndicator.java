@@ -7,13 +7,10 @@ import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.client.ClientHttpResponse;
+import org.openphc.cce.emitter.config.RestClientConfig;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.DefaultResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,20 +30,17 @@ public class OnixHealthIndicator implements HealthIndicator {
     private static final int PROBE_TIMEOUT_MS = 5000;
 
     private final EmitterProperties properties;
-    private final RestTemplate probe;
+    private final RestClient probe;
 
     public OnixHealthIndicator(EmitterProperties properties) {
         this.properties = properties;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(PROBE_TIMEOUT_MS);
         factory.setReadTimeout(PROBE_TIMEOUT_MS);
-        this.probe = new RestTemplate(factory);
-        this.probe.setErrorHandler(new DefaultResponseErrorHandler() {
-            @Override
-            public boolean hasError(ClientHttpResponse response) {
-                return false;
-            }
-        });
+        // Any HTTP answer counts as reachable, so no status throws.
+        this.probe = RestClientConfig.newBuilder(factory)
+                .defaultStatusHandler(status -> true, (request, response) -> { })
+                .build();
     }
 
     @Override
@@ -67,7 +61,8 @@ public class OnixHealthIndicator implements HealthIndicator {
             String url = target.getValue();
             long start = System.currentTimeMillis();
             try {
-                int code = probe.exchange(url, HttpMethod.GET, new HttpEntity<>(new HttpHeaders()), Void.class)
+                int code = probe.get().uri(url).accept(MediaType.APPLICATION_JSON, new MediaType("application", "*+json"))
+                        .retrieve().toBodilessEntity()
                         .getStatusCode().value();
                 builder.withDetail(target.getKey(), Map.of("url", url, "status", code,
                         "responseTimeMs", System.currentTimeMillis() - start));

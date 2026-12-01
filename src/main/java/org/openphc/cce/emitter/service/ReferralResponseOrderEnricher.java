@@ -17,15 +17,13 @@ import org.openphc.cce.emitter.config.EmitterProperties.OpenmrsConfig;
 import org.openphc.cce.emitter.config.EmitterProperties.ReferralResponseConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -75,7 +73,7 @@ public class ReferralResponseOrderEnricher {
     private static final int CACHE_MAX_SIZE = 10_000;
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final AuthService authService;
     private final ObjectMapper objectMapper;
     private final MeterRegistry meterRegistry;
@@ -212,8 +210,7 @@ public class ReferralResponseOrderEnricher {
                 + "/ws/rest/v1/encounter/" + encounterUuid
                 + "?v=custom:(uuid,encounterDatetime,patient:(uuid),encounterType:(uuid),orders:(uuid,action,orderType:(uuid),previousOrder:(uuid,accessionNumber,instructions,urgency,concept:(uuid,display),orderType:(uuid,display))))";
 
-        ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
-                new HttpEntity<>(buildHeaders()), String.class);
+        ResponseEntity<String> response = restClient.get().uri(url).headers(h -> h.addAll(buildHeaders())).retrieve().toEntity(String.class);
         String body = response.getBody();
         if (body == null || body.isBlank()) return Lookup.NOT_A_RESPONSE;
 
@@ -272,8 +269,7 @@ public class ReferralResponseOrderEnricher {
                 + "&orderTypes=" + REFERRAL_ORDER_TYPE_UUID
                 + "&v=custom:(uuid,action,dateActivated,dateStopped,accessionNumber,instructions,urgency,"
                 + "concept:(uuid,display),orderType:(uuid,display),encounter:(encounterType:(uuid)))";
-        ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
-                new HttpEntity<>(buildHeaders()), String.class);
+        ResponseEntity<String> response = restClient.get().uri(url).headers(h -> h.addAll(buildHeaders())).retrieve().toEntity(String.class);
         String body = response.getBody();
         if (body == null || body.isBlank()) return null;
 

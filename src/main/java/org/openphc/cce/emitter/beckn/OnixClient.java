@@ -8,14 +8,12 @@ import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.config.EmitterProperties.RetryConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -46,16 +44,16 @@ public class OnixClient {
         }
     }
 
-    private final RestTemplate onixRestTemplate;
+    private final RestClient onixRestClient;
     private final EmitterProperties properties;
     private final BecknMessageLog messageLog;
     private final MeterRegistry meterRegistry;
 
-    public OnixClient(@Qualifier(BecknConfiguration.ONIX_REST_TEMPLATE) RestTemplate onixRestTemplate,
+    public OnixClient(@Qualifier(BecknConfiguration.ONIX_REST_CLIENT) RestClient onixRestClient,
                       EmitterProperties properties,
                       BecknMessageLog messageLog,
                       MeterRegistry meterRegistry) {
-        this.onixRestTemplate = onixRestTemplate;
+        this.onixRestClient = onixRestClient;
         this.properties = properties;
         this.messageLog = messageLog;
         this.meterRegistry = meterRegistry;
@@ -109,8 +107,7 @@ public class OnixClient {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
         try {
-            ResponseEntity<String> response = onixRestTemplate.exchange(url, HttpMethod.POST,
-                    new HttpEntity<>(BecknJson.write(body), headers), String.class);
+            ResponseEntity<String> response = onixRestClient.post().uri(url).headers(h -> h.addAll(headers)).body(BecknJson.write(body)).retrieve().toEntity(String.class);
             return OnixAnswer.of(response.getStatusCode().value(), response.getBody());
         } catch (RestClientException e) {
             Throwable root = e;

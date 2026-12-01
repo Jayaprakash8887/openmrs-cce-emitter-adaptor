@@ -9,14 +9,12 @@ import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.config.EmitterProperties.OpenmrsConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Set;
@@ -41,14 +39,14 @@ public class OrderRevisionResolver {
     private static final Logger log = LoggerFactory.getLogger(OrderRevisionResolver.class);
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final AuthService authService;
 
     public OrderRevisionResolver(EmitterProperties properties,
-                                 RestTemplate restTemplate,
+                                 RestClient restClient,
                                  AuthService authService) {
         this.properties = properties;
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.authService = authService;
     }
 
@@ -132,8 +130,7 @@ public class OrderRevisionResolver {
             headers.set(HttpHeaders.AUTHORIZATION, auth);
         }
         try {
-            ResponseEntity<String> resp = restTemplate.exchange(url, HttpMethod.GET,
-                    new HttpEntity<>(headers), String.class);
+            ResponseEntity<String> resp = restClient.get().uri(url).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
             if (resp.getBody() == null || resp.getBody().isBlank()) {
                 return null;
             }
