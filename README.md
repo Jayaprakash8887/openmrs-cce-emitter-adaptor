@@ -2,7 +2,7 @@
 
 ## Overview
 
-The **OpenMRS CCE Emitter Adaptor** is a **Spring Boot 4.0 / Java 21** microservice that polls OpenMRS APIs for resource changes (CREATE/UPDATE events) and forwards them to **OpenHIM**, where a downstream mediator wraps and routes events to CCE.
+The **OpenMRS CCE Emitter Adaptor** is a **Spring Boot 4.2 / Java 21** microservice that polls OpenMRS APIs for resource changes (CREATE/UPDATE events) and forwards them to **OpenHIM**, where a downstream mediator wraps and routes events to CCE.
 
 It uses **polling** because OpenMRS does not support FHIR Subscriptions:
 - **FHIR R4 API** (`_lastUpdated` queries) for all resource types including Orders (via `ServiceRequest`/`MedicationRequest`) and Visits (via tagged `Encounter`)
