@@ -74,7 +74,7 @@ The **OpenMRS CCE Emitter Adaptor** polls OpenMRS APIs for resource changes and 
 | Concern | Technology | Version |
 |---------|------------|---------|
 | Language | Java | 21 (LTS) |
-| Framework | Spring Boot | 4.0.x |
+| Framework | Spring Boot | 4.2.x |
 | Build tool | Gradle (Groovy DSL) | 9.x |
 | FHIR library | HAPI FHIR Client | 9.0.0 |
 | JSON | Jackson 3 | (Spring Boot managed; Jackson 3's own defaults) |
