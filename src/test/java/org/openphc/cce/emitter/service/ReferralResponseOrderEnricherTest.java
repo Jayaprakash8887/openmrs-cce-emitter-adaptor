@@ -46,7 +46,7 @@ class ReferralResponseOrderEnricherTest {
         server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
         AuthService auth = mock(AuthService.class);
         when(auth.resolveOpenmrsAuthHeader(any())).thenReturn(null);
-        enricher = new ReferralResponseOrderEnricher(properties, restTemplate, auth, JsonMapper.builderWithJackson2Defaults().build(),
+        enricher = new ReferralResponseOrderEnricher(properties, restTemplate, auth, JsonMapper.builder().build(),
                 new SimpleMeterRegistry());
     }
 

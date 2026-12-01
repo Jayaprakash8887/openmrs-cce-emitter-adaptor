@@ -29,7 +29,7 @@ public class CheckpointStore {
     private static final Logger log = LoggerFactory.getLogger(CheckpointStore.class);
 
     private final EmitterProperties properties;
-    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
     private final Map<String, PollCheckpoint> checkpoints = new ConcurrentHashMap<>();
     private Path filePath;
 

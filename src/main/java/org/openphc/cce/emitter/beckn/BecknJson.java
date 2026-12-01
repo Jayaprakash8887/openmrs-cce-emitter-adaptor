@@ -13,8 +13,7 @@ import tools.jackson.databind.cfg.JsonNodeFeature;
  */
 public final class BecknJson {
 
-    // Jackson 2 defaults, as before the move to Jackson 3: the Beckn messages stay the same.
-    public static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults()
+    public static final ObjectMapper MAPPER = JsonMapper.builder()
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             // Jackson 3 replaces JsonNodeFactory.withExactBigDecimals(true) with this feature.
             .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)

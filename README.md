@@ -17,7 +17,7 @@ It uses **polling** because OpenMRS does not support FHIR Subscriptions:
 | Spring Boot | 4.0.x | Application framework |
 | Gradle | 9.x (Groovy DSL) | Build tool |
 | HAPI FHIR | 9.0.0 | FHIR R4 parsing & client |
-| Jackson | 3.x | JSON (keeps Jackson 2 defaults, so the JSON is unchanged) |
+| Jackson | 3.x | JSON, with Jackson 3's own defaults (see [architecture §4](docs/architecture.md#4-technology-stack)) |
 | Micrometer + Prometheus | — | Metrics & monitoring |
 | WireMock | 3.13.x | Integration test stubs |
 
