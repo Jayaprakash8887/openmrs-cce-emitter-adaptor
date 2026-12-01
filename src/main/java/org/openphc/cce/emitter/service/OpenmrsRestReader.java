@@ -5,13 +5,11 @@ import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.config.EmitterProperties.OpenmrsConfig;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 
@@ -21,7 +19,7 @@ import java.util.List;
 public class OpenmrsRestReader {
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final AuthService authService;
     private final ObjectMapper objectMapper;
 
@@ -38,8 +36,7 @@ public class OpenmrsRestReader {
         if (authHeader != null) {
             headers.set(HttpHeaders.AUTHORIZATION, authHeader);
         }
-        ResponseEntity<String> response = restTemplate.exchange(baseUrl + "/ws/rest/v1" + pathAndQuery,
-                HttpMethod.GET, new HttpEntity<>(headers), String.class);
+        ResponseEntity<String> response = restClient.get().uri(baseUrl + "/ws/rest/v1" + pathAndQuery).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
         String body = response.getBody();
         return body == null || body.isBlank() ? null : objectMapper.readTree(body);
     }

@@ -5,21 +5,19 @@ import org.openphc.cce.emitter.config.EmitterProperties;
 import org.openphc.cce.emitter.service.AuthService;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Component("openmrs")
 @RequiredArgsConstructor
 public class OpenmrsHealthIndicator implements HealthIndicator {
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final AuthService authService;
 
     @Override
@@ -32,8 +30,7 @@ public class OpenmrsHealthIndicator implements HealthIndicator {
             headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
             String authHeader = authService.resolveOpenmrsAuthHeader(openmrs.getAuth());
             if (authHeader != null) headers.set(HttpHeaders.AUTHORIZATION, authHeader);
-            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
-                    new HttpEntity<>(headers), String.class);
+            ResponseEntity<String> response = restClient.get().uri(url).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
             long elapsed = System.currentTimeMillis() - start;
             if (response.getStatusCode().is2xxSuccessful()) {
                 return Health.up()

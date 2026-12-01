@@ -5,38 +5,35 @@ import org.openphc.cce.emitter.config.EmitterProperties;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Component("openhim")
 public class OpenhimHealthIndicator implements HealthIndicator {
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
-    private final RestTemplate trustAllRestTemplate;
+    private final RestClient restClient;
+    private final RestClient trustAllRestClient;
 
     public OpenhimHealthIndicator(EmitterProperties properties,
-                                  RestTemplate restTemplate,
-                                  @Qualifier("trustAllRestTemplate") RestTemplate trustAllRestTemplate) {
+                                  RestClient restClient,
+                                  @Qualifier("trustAllRestClient") RestClient trustAllRestClient) {
         this.properties = properties;
-        this.restTemplate = restTemplate;
-        this.trustAllRestTemplate = trustAllRestTemplate;
+        this.restClient = restClient;
+        this.trustAllRestClient = trustAllRestClient;
     }
 
     @Override
     public Health health() {
         EmitterProperties.OpenhimConfig openhim = properties.getOpenhim();
         String url = openhim.getBaseUrl();
-        RestTemplate client = openhim.isSslTrustAll() ? trustAllRestTemplate : restTemplate;
+        RestClient client = openhim.isSslTrustAll() ? trustAllRestClient : restClient;
         long start = System.currentTimeMillis();
         try {
-            ResponseEntity<Void> response = client.exchange(url, HttpMethod.HEAD,
-                    new HttpEntity<>(new HttpHeaders()), Void.class);
+            ResponseEntity<Void> response = client.head().uri(url).accept(MediaType.APPLICATION_JSON, new MediaType("application", "*+json")).retrieve().toBodilessEntity();
             long elapsed = System.currentTimeMillis() - start;
             int code = response.getStatusCode().value();
             if (response.getStatusCode().is2xxSuccessful() || response.getStatusCode().is3xxRedirection()) {

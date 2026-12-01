@@ -10,15 +10,13 @@ import org.openphc.cce.emitter.config.EmitterProperties.NationalIdConfig;
 import org.openphc.cce.emitter.config.EmitterProperties.OpenmrsConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import ca.uhn.fhir.context.FhirContext;
 
@@ -39,7 +37,7 @@ public class NationalIdResolver {
     private static final String METRIC_LOOKUP = "openmrs.emitter.nationalid.lookup";
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final FhirContext fhirContext;
     private final AuthService authService;
     private final MeterRegistry meterRegistry;
@@ -103,8 +101,7 @@ public class NationalIdResolver {
         if (authHeader != null) {
             headers.set(HttpHeaders.AUTHORIZATION, authHeader);
         }
-        ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET,
-                new HttpEntity<>(headers), String.class);
+        ResponseEntity<String> response = restClient.get().uri(url).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
         String body = response.getBody();
         if (body == null || body.isBlank()) {
             return null;

@@ -8,15 +8,13 @@ import org.openphc.cce.emitter.config.EmitterProperties.OpenhimConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class ForwardingEngine {
@@ -27,19 +25,19 @@ public class ForwardingEngine {
     private static final String METRIC_FORWARD_SKIPPED = "openmrs.emitter.forward.skipped";
 
     private final EmitterProperties properties;
-    private final RestTemplate restTemplate;
-    private final RestTemplate trustAllRestTemplate;
+    private final RestClient restClient;
+    private final RestClient trustAllRestClient;
     private final AuthService authService;
     private final MeterRegistry meterRegistry;
 
     public ForwardingEngine(EmitterProperties properties,
-                            RestTemplate restTemplate,
-                            @Qualifier("trustAllRestTemplate") RestTemplate trustAllRestTemplate,
+                            RestClient restClient,
+                            @Qualifier("trustAllRestClient") RestClient trustAllRestClient,
                             AuthService authService,
                             MeterRegistry meterRegistry) {
         this.properties = properties;
-        this.restTemplate = restTemplate;
-        this.trustAllRestTemplate = trustAllRestTemplate;
+        this.restClient = restClient;
+        this.trustAllRestClient = trustAllRestClient;
         this.authService = authService;
         this.meterRegistry = meterRegistry;
     }
@@ -48,8 +46,7 @@ public class ForwardingEngine {
         OpenhimConfig openhim = properties.getOpenhim();
         String url = buildUrl(openhim, resourceType);
         HttpHeaders headers = buildHeaders(openhim);
-        HttpEntity<String> entity = new HttpEntity<>(resourceJson, headers);
-        RestTemplate client = openhim.isSslTrustAll() ? trustAllRestTemplate : restTemplate;
+        RestClient client = openhim.isSslTrustAll() ? trustAllRestClient : restClient;
 
         if (log.isDebugEnabled()) {
             log.debug("Forwarding {}/{} body: {}", resourceType, resourceId, resourceJson);
@@ -60,7 +57,7 @@ public class ForwardingEngine {
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                ResponseEntity<String> response = client.exchange(url, HttpMethod.POST, entity, String.class);
+                ResponseEntity<String> response = client.post().uri(url).headers(h -> h.addAll(headers)).body(resourceJson).retrieve().toEntity(String.class);
                 int code = response.getStatusCode().value();
                 if (response.getStatusCode().is2xxSuccessful()) {
                     log.info("Forwarded {}/{} -> {} (HTTP {})", resourceType, resourceId, url, code);

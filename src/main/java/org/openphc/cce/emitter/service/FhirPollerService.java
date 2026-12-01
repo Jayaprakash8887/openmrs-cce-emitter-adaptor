@@ -15,14 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.nio.charset.StandardCharsets;
@@ -38,7 +36,7 @@ public class FhirPollerService {
 
     private final EmitterProperties properties;
     private final FhirContext fhirContext;
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final AuthService authService;
     private final CheckpointStore checkpointStore;
     private final ForwardingEngine forwardingEngine;
@@ -57,7 +55,7 @@ public class FhirPollerService {
 
     public FhirPollerService(EmitterProperties properties,
                              FhirContext fhirContext,
-                             RestTemplate restTemplate,
+                             RestClient restClient,
                              AuthService authService,
                              CheckpointStore checkpointStore,
                              ForwardingEngine forwardingEngine,
@@ -75,7 +73,7 @@ public class FhirPollerService {
                              MeterRegistry meterRegistry) {
         this.properties = properties;
         this.fhirContext = fhirContext;
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.authService = authService;
         this.checkpointStore = checkpointStore;
         this.forwardingEngine = forwardingEngine;
@@ -133,8 +131,7 @@ public class FhirPollerService {
             IParser parser = fhirContext.newJsonParser();
 
             while (nextUrl != null) {
-                ResponseEntity<String> response = restTemplate.exchange(nextUrl, HttpMethod.GET,
-                        new HttpEntity<>(headers), String.class);
+                ResponseEntity<String> response = restClient.get().uri(nextUrl).headers(h -> h.addAll(headers)).retrieve().toEntity(String.class);
                 if (response.getBody() == null || response.getBody().isBlank()) break;
                 Bundle bundle = (Bundle) parser.parseResource(response.getBody());
                 if (bundle.getEntry() != null) {

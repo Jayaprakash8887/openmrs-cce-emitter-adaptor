@@ -9,13 +9,12 @@ import org.openphc.cce.emitter.config.EmitterProperties.OpenhimAuthConfig;
 import org.openphc.cce.emitter.config.EmitterProperties.OpenmrsAuthConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -31,7 +30,7 @@ public class AuthService {
     private static final Duration TOKEN_EXPIRY_BUFFER = Duration.ofSeconds(30);
     private static final long DEFAULT_EXPIRES_IN_SECONDS = 3600L;
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private final ConcurrentHashMap<String, CachedToken> tokenCache = new ConcurrentHashMap<>();
 
@@ -89,7 +88,7 @@ public class AuthService {
         }
 
         try {
-            String body = restTemplate.postForObject(c.getTokenUrl(), new HttpEntity<>(form, headers), String.class);
+            String body = restClient.post().uri(c.getTokenUrl()).headers(h -> h.addAll(headers)).body(form).retrieve().body(String.class);
             JsonNode node = objectMapper.readTree(body == null ? "{}" : body);
             String accessToken = node.path("access_token").asString(null);
             if (accessToken == null || accessToken.isBlank()) {
