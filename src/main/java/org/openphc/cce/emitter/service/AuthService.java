@@ -32,7 +32,7 @@ public class AuthService {
     private static final long DEFAULT_EXPIRES_IN_SECONDS = 3600L;
 
     private final RestTemplate restTemplate;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private final ConcurrentHashMap<String, CachedToken> tokenCache = new ConcurrentHashMap<>();
 
     public String resolveOpenmrsAuthHeader(OpenmrsAuthConfig auth) {

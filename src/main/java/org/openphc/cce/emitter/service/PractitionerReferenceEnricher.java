@@ -67,7 +67,7 @@ public class PractitionerReferenceEnricher {
     private final RestTemplate restTemplate;
     private final AuthService authService;
     private final FhirContext fhirContext;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     /** Cache: Encounter UUID → lookup result (practitioner + visit UUID) */
     private final ConcurrentHashMap<String, CacheEntry> encounterPractitionerCache = new ConcurrentHashMap<>();
@@ -279,7 +279,7 @@ public class PractitionerReferenceEnricher {
     private String extractFirstEncounterByType(String json, String encounterTypeUuid) {
         try {
             tools.jackson.databind.JsonNode root =
-                    tools.jackson.databind.json.JsonMapper.builderWithJackson2Defaults().build().readTree(json);
+                    tools.jackson.databind.json.JsonMapper.builder().build().readTree(json);
             tools.jackson.databind.JsonNode encounters = root.get("encounters");
             if (encounters == null || !encounters.isArray() || encounters.isEmpty()) return null;
             for (tools.jackson.databind.JsonNode enc : encounters) {
