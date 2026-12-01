@@ -12,7 +12,7 @@ It uses **polling** because OpenMRS does not support FHIR Subscriptions:
 | Technology | Version | Purpose |
 |-----------|---------|---------|
 | Java | 21 LTS | Runtime |
-| Spring Boot | 4.0.x | Application framework |
+| Spring Boot | 4.2.x | Application framework |
 | Gradle | 9.x (Groovy DSL) | Build tool |
 | HAPI FHIR | 9.0.0 | FHIR R4 parsing & client |
 | Jackson | 3.x | JSON, with Jackson 3's own defaults (see [architecture §4](docs/architecture.md#4-technology-stack)) |
